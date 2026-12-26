@@ -30,6 +30,28 @@
       cursor: pointer;
     }
 
+    #musicBtn {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 30;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 224, 102, 0.55);
+      background: rgba(36, 8, 12, 0.85);
+      color: #ffe066;
+      font-family: inherit;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    #musicBtn:hover {
+      background: rgba(65, 12, 18, 0.95);
+      transform: translateY(-1px);
+    }
+
     /* Thiệp chúc Tết */
     #greetingCard {
       position: fixed;
@@ -159,6 +181,10 @@
 <body>
   <canvas id="scene"></canvas>
 
+  <button id="musicBtn" type="button">♪ Bật nhạc</button>
+  <!-- Đổi "tet2027.mp3" cho khớp đúng tên file nhạc bạn tải lên cùng thư mục -->
+  <audio id="bgMusic" src="tet2027.mp3" loop preload="auto"></audio>
+
   <div id="greetingCard" aria-hidden="true">
     <div class="top-badge">ĐINH MÙI 2027</div>
     <div id="typedText"></div>
@@ -167,11 +193,7 @@
   <script>
     // =========================================================================
     // PHẦN LỜI CHÚC ĐỂ BẠN TỰ VIẾT
-    // - Sửa nội dung bên trong dấu nháy kép của `customMessage`
-    // - Dùng `\n` để xuống dòng
-    // - Sửa dòng chốt ở `endingLine` (để trống "" nếu không cần)
     // =========================================================================
-    
     const customMessage =
       "Ghi lời chúc của bạn ở đây...\n" +
       "Dòng thứ hai của bạn...\n" +
@@ -184,17 +206,56 @@
     const ctx = cvs.getContext("2d");
     const greetingCard = document.getElementById("greetingCard");
     const typedText = document.getElementById("typedText");
+    const bgMusic = document.getElementById("bgMusic");
+    const musicBtn = document.getElementById("musicBtn");
 
     let W = 0, H = 0, dpr = 1;
     let t0 = performance.now();
     let prev = t0;
     let greetingStarted = false;
     let typingTimer = null;
+    let musicPlaying = false;
 
-    const CARD_SHOW_AT = 6.5; // Giây bắt đầu hiện thiệp
+    const CARD_SHOW_AT = 6.5;
     const petals = [];
     const sparks = [];
     const PETAL_COUNT = 55;
+
+    function updateMusicButton() {
+      musicBtn.textContent = musicPlaying ? "♪ Tắt nhạc" : "♪ Bật nhạc";
+    }
+
+    function playMusic() {
+      if (!bgMusic) return;
+      bgMusic.play().then(() => {
+        musicPlaying = true;
+        updateMusicButton();
+      }).catch(() => {
+        musicPlaying = false;
+        updateMusicButton();
+      });
+    }
+
+    function toggleMusic() {
+      if (!bgMusic) return;
+      if (!musicPlaying) {
+        playMusic();
+      } else {
+        bgMusic.pause();
+        musicPlaying = false;
+        updateMusicButton();
+      }
+    }
+
+    musicBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMusic();
+    });
+
+    // Tự bật nhạc khi người dùng chạm hoặc nhấp chuột lần đầu
+    window.addEventListener("pointerdown", () => {
+      if (!musicPlaying) playMusic();
+    }, { once: true });
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -241,7 +302,7 @@
       return 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
     }
 
-    function drawBackground(t) {
+    function drawBackground() {
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, "#190508");
       grad.addColorStop(0.65, "#36090e");
@@ -249,7 +310,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Sàn nhà đón Tết
       const floorY = H * 0.8;
       ctx.fillStyle = "#26090c";
       ctx.fillRect(0, floorY, W, H - floorY);
@@ -271,7 +331,6 @@
         ctx.globalAlpha = p;
         ctx.translate(lx + sway, 0);
 
-        // Dây treo
         ctx.strokeStyle = "#f2c14e";
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -279,7 +338,6 @@
         ctx.lineTo(0, cy - 28);
         ctx.stroke();
 
-        // Thân đèn lồng
         ctx.fillStyle = "#d91e2a";
         ctx.beginPath();
         ctx.ellipse(0, cy, 34, 28, 0, 0, Math.PI * 2);
@@ -288,12 +346,10 @@
         ctx.strokeStyle = "#f5c85c";
         ctx.stroke();
 
-        // Nắp & đáy đèn
         ctx.fillStyle = "#b8821e";
         ctx.fillRect(-16, cy - 32, 32, 6);
         ctx.fillRect(-16, cy + 26, 32, 6);
 
-        // Tua rua
         ctx.strokeStyle = "#e63946";
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -315,13 +371,11 @@
       ctx.save();
       ctx.globalAlpha = p;
 
-      // Chậu gốm
       ctx.fillStyle = "#8c1d24";
       ctx.fillRect(bx - 28, floorY - 46, 56, 46);
       ctx.fillStyle = "#e5b242";
       ctx.fillRect(bx - 32, floorY - 52, 64, 7);
 
-      // Thân & cành mai vàng
       ctx.strokeStyle = "#4d2918";
       ctx.lineWidth = 6;
       ctx.lineCap = "round";
@@ -334,7 +388,6 @@
       ctx.lineTo(bx + 56, floorY - 175);
       ctx.stroke();
 
-      // Hoa mai vàng
       const blooms = [
         [bx - 52, floorY - 155],
         [bx - 24, floorY - 140],
@@ -370,7 +423,6 @@
       ctx.save();
       ctx.globalAlpha = p;
 
-      // Cành đào hồng bên phải
       ctx.strokeStyle = "#4d2918";
       ctx.lineWidth = 5;
       ctx.beginPath();
@@ -401,7 +453,6 @@
         ctx.fill();
       });
 
-      // Hộp quà / bao lì xì
       const boxes = [
         { x: px - 58, y: floorY - 34, w: 38, h: 34, fill: "#d91e2a", ribbon: "#ffd43b" },
         { x: px - 12, y: floorY - 26, w: 30, h: 26, fill: "#e67700", ribbon: "#fff3bf" }
@@ -533,7 +584,7 @@
       prev = now;
       const t = (now - t0) / 1000;
 
-      drawBackground(t);
+      drawBackground();
       drawLanterns(t);
       drawBlossomBranch(t);
       drawPeachAndGifts(t);
@@ -559,6 +610,7 @@
 
     resize();
     initPetals();
+    playMusic();
     requestAnimationFrame(frame);
   </script>
 </body>
